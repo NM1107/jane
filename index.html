@@ -134,6 +134,17 @@
   @keyframes shk{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
   #lockBtn{margin-top:18px;width:220px;padding:14px;border-radius:12px;border:none;background:#3fe0ff;color:#02141c;
            font-family:'Orbitron';font-weight:700;letter-spacing:.15em;font-size:14px;cursor:pointer}
+  /* ---- Kontrollzentrum: einmal nach rechts wischen ---- */
+  #kz{position:fixed;inset:0;z-index:500;background:#0a0d16;transform:translateX(-100%);transition:transform .38s cubic-bezier(.2,.8,.2,1);
+      padding-top:env(safe-area-inset-top);will-change:transform;box-shadow:14px 0 40px rgba(0,0,0,.55);visibility:hidden}
+  #kz.offen{transform:none}
+  #kz.offen,#kz.ziehen{visibility:visible}
+  #kz.ziehen{transition:none}
+  #kz iframe{display:block;width:100%;height:100%;border:0;background:transparent}
+  .wisch{margin-top:20px;display:flex;align-items:center;gap:10px;font-family:'Orbitron';font-size:11px;letter-spacing:.22em;color:var(--muted);
+         background:rgba(63,224,255,.04);border:1px solid var(--cyan-dim);border-radius:999px;padding:11px 18px;cursor:pointer}
+  .wisch span{color:var(--cyan);display:inline-block;animation:wink 1.8s ease-in-out infinite}
+  @keyframes wink{0%,100%{transform:translateX(0);opacity:.55}50%{transform:translateX(6px);opacity:1}}
   #lockMsg{margin-top:14px;min-height:20px;font-size:15px;color:#ff6b6b;font-family:'Rajdhani'}
   #lock label{margin-top:10px;font-size:15px;color:#7fa6b3;display:flex;gap:8px;align-items:center}
 </style>
@@ -207,6 +218,12 @@
         <li>Auf <b>HERUNTERFAHREN</b> tippen → <b>JA, AUS</b></li>
         <li>Nach 15 Sekunden geht der PC aus. Abbrechen am PC: <b>Windows+R</b> → <b>shutdown /a</b></li>
       </ol>
+      <h3 class="c">▸ KONTROLLZENTRUM</h3>
+      <ol>
+        <li>Auf der Startseite <b>nach rechts wischen</b> – Live-Werte und Alltag / Zocken / Nacht</li>
+        <li>Zurück: <b>nach links wischen</b> oder oben auf <b>‹</b></li>
+        <li>Beim ersten Mal den Code vom PC eingeben (Kontrollzentrum am PC → <b>Handy koppeln</b>)</li>
+      </ol>
       <h3 class="g">▸ ALS APP AUFS HANDY</h3>
       <ol>
         <li>Diese Seite in <b>Safari</b> oder <b>Chrome</b> öffnen</li>
@@ -215,8 +232,12 @@
     </div>
   </details>
 
+  <button class="wisch" id="wischKnopf" type="button"><span>›››</span> WISCHEN · KONTROLLZENTRUM</button>
+
   <footer>NEVIO · SYSTEMS</footer>
 </div>
+
+<div id="kz" aria-hidden="true"><iframe id="kzFrame" src="kontrollzentrum.html" title="Kontrollzentrum"></iframe></div>
 
 <script>
   (function(){
@@ -413,6 +434,57 @@
     return fetch(SEC.ntfy,{method:'POST',body:'shutdown',cache:'no-store'}).then(function(r){return r.ok;})
       .catch(function(){return fetch(SEC.ntfy,{method:'POST',mode:'no-cors',body:'shutdown'}).then(function(){return true;}).catch(function(){return false;});});
   };
+})();
+</script>
+<script>
+/* Kontrollzentrum: auf der Startseite nach rechts wischen -> rein, im Kontrollzentrum nach links wischen -> zurück */
+(function(){
+  var kz=document.getElementById('kz'),fr=document.getElementById('kzFrame'),lock=document.getElementById('lock'),pl=document.getElementById('pl');
+  var offen=false,st=null,ziehen=false;
+  var FARBEN={alltag:'#0a0d16',zocken:'#0c0c15',nacht:'#06070e'};
+  function melden(){try{fr.contentWindow.postMessage({pckzSichtbar:offen},location.origin);}catch(e){}}
+  function setzen(o){
+    offen=o;kz.classList.remove('ziehen');kz.style.transform='';
+    kz.classList.toggle('offen',o);kz.setAttribute('aria-hidden',o?'false':'true');melden();
+  }
+  function gesperrt(){return (lock&&!lock.hidden)||(pl&&getComputedStyle(pl).display!=='none');}
+  function an(doc,imKz){
+    doc.addEventListener('touchstart',function(e){
+      if(e.touches.length!==1||gesperrt()||imKz!==offen){st=null;return;}
+      var t=e.touches[0];st={x:t.clientX,y:t.clientY,t:Date.now()};ziehen=false;
+    },{passive:true});
+    doc.addEventListener('touchmove',function(e){
+      if(!st)return;
+      var t=e.touches[0],dx=t.clientX-st.x,dy=t.clientY-st.y;
+      if(!ziehen){
+        if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.3&&(offen?dx<0:dx>0)){ziehen=true;kz.classList.add('ziehen');}
+        else if(Math.abs(dy)>14||Math.abs(dx)>12){st=null;return;}
+        else return;
+      }
+      if(e.cancelable)e.preventDefault();
+      var w=window.innerWidth,x=offen?Math.min(0,dx):Math.min(0,Math.max(0,dx)-w);
+      kz.style.transform='translateX('+x+'px)';
+    },{passive:false});
+    doc.addEventListener('touchend',function(e){
+      if(!st)return;
+      if(ziehen){
+        var t=e.changedTouches[0],dx=t.clientX-st.x,v=Math.abs(dx)/Math.max(1,Date.now()-st.t);
+        var weit=Math.abs(dx)>window.innerWidth*0.25||v>0.45;
+        setzen(offen?!weit:weit);
+      }
+      st=null;ziehen=false;
+    },{passive:true});
+    doc.addEventListener('touchcancel',function(){if(ziehen)setzen(offen);st=null;ziehen=false;},{passive:true});
+  }
+  an(document,false);
+  fr.addEventListener('load',function(){try{an(fr.contentDocument,true);}catch(e){}melden();});
+  window.addEventListener('message',function(e){
+    if(e.origin!==location.origin||!e.data)return;
+    if(e.data.pckzModus&&FARBEN[e.data.pckzModus])kz.style.background=FARBEN[e.data.pckzModus];
+    if(e.data.pckzZurueck)setzen(false);
+  });
+  document.getElementById('wischKnopf').addEventListener('click',function(){if(!gesperrt())setzen(true);});
+  document.addEventListener('keydown',function(e){if(gesperrt())return;if(e.key==='ArrowRight'&&!offen)setzen(true);if(e.key==='ArrowLeft'&&offen)setzen(false);});
 })();
 </script>
 </body>
