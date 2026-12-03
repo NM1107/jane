@@ -221,6 +221,7 @@ body.m-nacht .karte{background:#0f1222}
 .zeile{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px}
 .zeile span{color:var(--dim)}
 .zeile b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.zeile b .einzel{color:var(--dim2);font-weight:500;font-size:11.5px;margin-left:6px}
 .verbrauch{display:flex;align-items:baseline;gap:8px;margin-top:10px}
 .verbrauch b{font-size:40px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1}
 .verbrauch span{color:var(--dim);font-size:14px}
@@ -437,7 +438,8 @@ html.imRahmen .zurueck{display:grid;place-items:center}
       <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="10" rx="1.5"/><path d="M6 17v3M10 17v3M14 17v3M18 17v3M6 10v4M10 10v4M14 10v4M18 10v4"/></svg>Arbeitsspeicher</h3>
       <div class="verbrauch"><b id="ramPro" style="font-size:32px">–</b><span>%</span></div>
       <div class="mini" style="height:6px;margin-top:10px"><i id="ramBar"></i></div>
-      <div class="liste"><div class="zeile"><span>Belegt</span><b id="ramBelegt">–</b></div><div class="zeile"><span>Verfügbar</span><b id="ramFrei">–</b></div></div>
+      <div class="liste"><div class="zeile"><span>Belegt</span><b id="ramBelegt">–</b></div><div class="zeile"><span>Verfügbar</span><b id="ramFrei">–</b></div>
+        <div class="zeile"><span>Temperatur</span><b id="ramTempBox"><z-w id="ramTemp">–</z-w><small class="einzel" id="ramTempEinzel"></small></b></div></div>
     </div>
     <!-- Mainboard -->
     <div class="karte k3">
@@ -872,6 +874,12 @@ function anzeigen(s) {
   setN($("ramPro"), r.last); breite($("ramBar"), r.last);
   setN($("ramBelegt"), r.belegt, 1, " / " + fmt((r.belegt || 0) + (r.frei || 0), 0) + " GB");
   setN($("ramFrei"), r.frei, 1, " GB");
+  const rt = (r.temps || []).filter(da);
+  const rmax = rt.length ? Math.max(...rt) : null;
+  setN($("ramTemp"), rmax, 0, " °C");
+  txt($("ramTempEinzel"), rt.length > 1 ? "(" + rt.map(x => fmt(x, 0)).join(" / ") + ")" : "");
+  const rf = da(rmax) && rmax >= 55 ? tempFarbe(rmax, 55, 65) : "";
+  if ($("ramTempBox").style.color !== rf) $("ramTempBox").style.color = rf;
   boardSetzen((s.board || {}).temps || []);
 
   // Buehne Alltag
@@ -1202,7 +1210,7 @@ function demoDaten() {
     gpu: {name: "NVIDIA GeForce RTX 4070 SUPER", temp: gt, speicherTemp: gt + 4, last: gl, leistung: gw, limit: z ? 242 : n ? 150 : 220,
       luefterProzent: z ? 64 : 0, luefterModus: z ? "live" : "auto", luefterRpm: z ? [2050, 2040] : n ? [0, 0] : [1052, 1054]},
     aio: {ok: true, alter: 2, geraet: "H150i ELITE CAPELLIX XT", kuehlmittel: kt, pumpe: z ? 2830 : n ? 2360 : 2530, luefter: fans},
-    ram: {belegt: 14.7, frei: 16.5, last: 47},
+    ram: {belegt: 14.7, frei: 16.5, last: 47, mhz: 4800, temps: [40 + Math.sin(t / 9), 42 + Math.sin(t / 7)]},
     board: {vcore: 1.088, temps: [{n: "Mainboard", v: 35}, {n: "CPU-Sockel", v: 43}, {n: "Chipsatz", v: 49}]},
     verbrauch: {cpu: cw, gpu: gw, rest: 55, gesamt: cw + gw + 55},
     einstellungen: {aioLuefter: z ? "Extrem" : n ? (pause ? "Aus (laufen wieder in 5 Min)" : "Leise (Pause in 12 Min)") : "Leise (nach Kühlmittel)", pumpe: z ? "Extrem" : n ? "Leise" : "Ausgewogen"},
