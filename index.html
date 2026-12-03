@@ -6,6 +6,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="GamingPC">
 <meta name="theme-color" content="#05080d">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 <title>GamingPC Control</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
@@ -134,13 +139,16 @@
   @keyframes shk{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
   #lockBtn{margin-top:18px;width:220px;padding:14px;border-radius:12px;border:none;background:#3fe0ff;color:#02141c;
            font-family:'Orbitron';font-weight:700;letter-spacing:.15em;font-size:14px;cursor:pointer}
-  /* ---- Kontrollzentrum: einmal nach rechts wischen ---- */
-  #kz{position:fixed;inset:0;z-index:500;background:#0a0d16;transform:translateX(-100%);transition:transform .38s cubic-bezier(.2,.8,.2,1);
+  /* ---- Kontrollzentrum: nach rechts wischen (wie Tinder: folgt dem Finger, Schwung zaehlt) ---- */
+  html,body{touch-action:pan-y;overflow-x:hidden;overflow-x:clip}
+  #kz{position:fixed;inset:0;z-index:500;background:#0a0d16;transform:translate3d(-100%,0,0);
       padding-top:env(safe-area-inset-top);will-change:transform;box-shadow:14px 0 40px rgba(0,0,0,.55);visibility:hidden}
-  #kz.offen{transform:none}
-  #kz.offen,#kz.ziehen{visibility:visible}
-  #kz.ziehen{transition:none}
+  .wrap{will-change:transform;transform-origin:50% 40%}
+  body.wisch-anim #kz,body.wisch-anim .wrap{transition:transform .34s cubic-bezier(.22,.9,.25,1),opacity .34s}
   #kz iframe{display:block;width:100%;height:100%;border:0;background:transparent}
+  .appTipp{display:none;margin-top:14px;max-width:340px;text-align:center;font-size:14px;line-height:1.45;color:var(--muted);border:1px dashed var(--cyan-dim);border-radius:12px;padding:10px 14px}
+  .appTipp b{color:var(--text)}
+  .appTipp.an{display:block}
   .wisch{margin-top:20px;display:flex;align-items:center;gap:10px;font-family:'Orbitron';font-size:11px;letter-spacing:.22em;color:var(--muted);
          background:rgba(63,224,255,.04);border:1px solid var(--cyan-dim);border-radius:999px;padding:11px 18px;cursor:pointer}
   .wisch span{color:var(--cyan);display:inline-block;animation:wink 1.8s ease-in-out infinite}
@@ -233,6 +241,7 @@
   </details>
 
   <button class="wisch" id="wischKnopf" type="button"><span>›››</span> WISCHEN · KONTROLLZENTRUM</button>
+  <div class="appTipp" id="appTipp">Tipp: Als <b>echte App</b> ohne Browser-Leiste: <b>Teilen</b> → <b>Zum Home-Bildschirm</b>, dann über das neue Symbol öffnen.</div>
 
   <footer>NEVIO · SYSTEMS</footer>
 </div>
@@ -437,53 +446,82 @@
 })();
 </script>
 <script>
-/* Kontrollzentrum: auf der Startseite nach rechts wischen -> rein, im Kontrollzentrum nach links wischen -> zurück */
+/* Kontrollzentrum: auf der Startseite nach rechts wischen -> rein, im Kontrollzentrum nach links wischen -> zurueck.
+   Wie Tinder: die Seite klebt am Finger, ein kurzer Schwung reicht. */
 (function(){
   var kz=document.getElementById('kz'),fr=document.getElementById('kzFrame'),lock=document.getElementById('lock'),pl=document.getElementById('pl');
-  var offen=false,st=null,ziehen=false;
+  var wrap=document.querySelector('.wrap');
+  var offen=false,st=null,ziehen=false,p=0,spur=[];
   var FARBEN={alltag:'#0a0d16',zocken:'#0c0c15',nacht:'#06070e'};
   function melden(){try{fr.contentWindow.postMessage({pckzSichtbar:offen},location.origin);}catch(e){}}
-  function setzen(o){
-    offen=o;kz.classList.remove('ziehen');kz.style.transform='';
-    kz.classList.toggle('offen',o);kz.setAttribute('aria-hidden',o?'false':'true');melden();
+  // p: 0 = Startseite, 1 = Kontrollzentrum
+  function zeichnen(q,sichtbarLassen){
+    p=Math.max(0,Math.min(1,q));
+    kz.style.transform='translate3d('+((p-1)*100).toFixed(3)+'%,0,0)';
+    kz.style.visibility=(p>0||sichtbarLassen)?'visible':'hidden';
+    wrap.style.transform=p>0?'translate3d('+(p*22).toFixed(3)+'%,0,0) scale('+(1-p*0.05).toFixed(4)+')':'';
+    wrap.style.opacity=p>0?String(1-p*0.55):'';
+  }
+  function setzen(o,animiert){
+    offen=o;
+    if(animiert!==false){document.body.classList.add('wisch-anim');clearTimeout(setzen.t);setzen.t=setTimeout(function(){document.body.classList.remove('wisch-anim');if(!offen)zeichnen(0);},380);}
+    zeichnen(o?1:0,animiert!==false);
+    kz.setAttribute('aria-hidden',o?'false':'true');
+    melden();
   }
   function gesperrt(){return (lock&&!lock.hidden)||(pl&&getComputedStyle(pl).display!=='none');}
   function an(doc,imKz){
+    // Im Kontrollzentrum (iframe) bewegt sich das Fenster beim Ziehen mit -> Fingerposition auf den Bildschirm umrechnen
+    function px(t){return t.clientX+(imKz?fr.getBoundingClientRect().left:0);}
     doc.addEventListener('touchstart',function(e){
       if(e.touches.length!==1||gesperrt()||imKz!==offen){st=null;return;}
-      var t=e.touches[0];st={x:t.clientX,y:t.clientY,t:Date.now()};ziehen=false;
+      var t=e.touches[0],x=px(t);st={x:x,y:t.clientY};ziehen=false;spur=[{x:x,t:Date.now()}];
     },{passive:true});
     doc.addEventListener('touchmove',function(e){
       if(!st)return;
-      var t=e.touches[0],dx=t.clientX-st.x,dy=t.clientY-st.y;
+      var t=e.touches[0],x=px(t),dx=x-st.x,dy=t.clientY-st.y;
+      spur.push({x:x,t:Date.now()});if(spur.length>6)spur.shift();
       if(!ziehen){
-        if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.3&&(offen?dx<0:dx>0)){ziehen=true;kz.classList.add('ziehen');}
-        else if(Math.abs(dy)>14||Math.abs(dx)>12){st=null;return;}
+        var adx=Math.abs(dx),ady=Math.abs(dy);
+        if(adx>=8&&adx>ady){
+          if(offen?dx<0:dx>0){ziehen=true;document.body.classList.remove('wisch-anim');kz.style.visibility='visible';}
+          else{st=null;return;}
+        }else if(ady>=10){st=null;return;}
         else return;
       }
       if(e.cancelable)e.preventDefault();
-      var w=window.innerWidth,x=offen?Math.min(0,dx):Math.min(0,Math.max(0,dx)-w);
-      kz.style.transform='translateX('+x+'px)';
+      var w=window.innerWidth;
+      zeichnen(offen?1+dx/w:dx/w);
     },{passive:false});
-    doc.addEventListener('touchend',function(e){
+    function ende(){
       if(!st)return;
       if(ziehen){
-        var t=e.changedTouches[0],dx=t.clientX-st.x,v=Math.abs(dx)/Math.max(1,Date.now()-st.t);
-        var weit=Math.abs(dx)>window.innerWidth*0.25||v>0.45;
-        setzen(offen?!weit:weit);
+        var a=spur[0],b=spur[spur.length-1],v=(b.x-a.x)/Math.max(1,b.t-a.t); // px pro ms
+        var ziel;
+        if(Math.abs(v)>0.3)ziel=v>0;            // Schwung entscheidet
+        else ziel=offen?p>0.7:p>0.3;            // sonst: wie weit gezogen
+        setzen(ziel);
       }
       st=null;ziehen=false;
-    },{passive:true});
-    doc.addEventListener('touchcancel',function(){if(ziehen)setzen(offen);st=null;ziehen=false;},{passive:true});
+    }
+    doc.addEventListener('touchend',ende,{passive:true});
+    doc.addEventListener('touchcancel',ende,{passive:true});
   }
   an(document,false);
-  fr.addEventListener('load',function(){try{an(fr.contentDocument,true);}catch(e){}melden();});
+  // Das Kontrollzentrum kann schon fertig geladen sein, bevor dieses Skript läuft -> sofort und bei 'load' anhängen (nur einmal pro Dokument)
+  function anKz(){try{var d=fr.contentDocument;if(d&&!d.__wisch&&d.location.href!=='about:blank'){d.__wisch=true;an(d,true);}}catch(e){}}
+  anKz();
+  if(fr.contentDocument&&fr.contentDocument.readyState==='complete')melden();
+  fr.addEventListener('load',function(){anKz();melden();});
   window.addEventListener('message',function(e){
     if(e.origin!==location.origin||!e.data)return;
     if(e.data.pckzModus&&FARBEN[e.data.pckzModus])kz.style.background=FARBEN[e.data.pckzModus];
     if(e.data.pckzZurueck)setzen(false);
   });
   document.getElementById('wischKnopf').addEventListener('click',function(){if(!gesperrt())setzen(true);});
+  // Hinweis "als App installieren" nur im Browser zeigen (nicht in der App vom Home-Bildschirm)
+  try{var app=window.navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+      if(!app&&/iPhone|iPad|Android/i.test(navigator.userAgent))document.getElementById('appTipp').classList.add('an');}catch(e){}
   document.addEventListener('keydown',function(e){if(gesperrt())return;if(e.key==='ArrowRight'&&!offen)setzen(true);if(e.key==='ArrowLeft'&&offen)setzen(false);});
 })();
 </script>
