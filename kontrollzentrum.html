@@ -1052,9 +1052,12 @@ const bruecke = {
   async starten() {
     window.addEventListener("message", e => {
       if (e.origin !== location.origin || !e.data || typeof e.data !== "object") return;
-      if ("pckzSichtbar" in e.data) { sichtbar = !!e.data.pckzSichtbar; if (sichtbar) { this.hallo(true); if (letzteDaten) anzeigen(letzteDaten); } }
+      if ("pckzSichtbar" in e.data) { sichtbar = !!e.data.pckzSichtbar; if (sichtbar) { this.hallo(true); if (letzteDaten) anzeigen(letzteDaten); } this.pcMelden(true); }
     });
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) { this.hallo(true); this.pruefen(); } });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) { this.sichtbarSeit = Date.now(); this.hallo(true); this.pruefen(); this.pcMelden(); } });
+    // Startseite (Eltern-Fenster) bekommt mit, ob der PC an ist: online / offline / pruefe / ungekoppelt
+    setInterval(() => this.pcMelden(), 1000);
+    this.pcMelden();
     $("codeOk").onclick = () => this.koppeln();
     $("codeFeld").addEventListener("input", e => {
       const n = codeNorm(e.target.value).slice(0, 20);
@@ -1153,8 +1156,28 @@ const bruecke = {
     this.letzterTick = s.tick;
     s.verlauf = this.lokalerVerlauf || {};
     letzteDaten = s;
+    this.pcMelden();
     if (erste || $("verbindung").classList.contains("an")) this.zustand("live");
     anzeigen(s);
+  },
+
+  // PC an? = er hat in den letzten 12 s Werte geschickt. Aus = 10 s nach Start/Rueckkehr keine Antwort.
+  // Einmal "offline" bleibt offline, bis wieder Werte kommen (kein Flackern beim Serverwechsel).
+  pcZustand() {
+    if (!this.sch) { let c = null; try { c = localStorage.getItem(CODE_KEY); } catch (e) {} return c ? "pruefe" : "ungekoppelt"; }
+    const jetzt = Date.now();
+    if (this.letzteWerte && jetzt - this.letzteWerte < 12000) return "online";
+    if (this.pcZ === "offline") return "offline";
+    if (jetzt - Math.max(this.gestartet || 0, this.sichtbarSeit || 0) > 10000) return "offline";
+    return "pruefe";
+  },
+
+  pcMelden(immer) {
+    if (window.parent === window || document.hidden) return;
+    const z = this.pcZustand();
+    if (z === this.pcZ && !immer) return;
+    this.pcZ = z;
+    try { window.parent.postMessage({pckzPc: z}, location.origin); } catch (e) {}
   },
 
   zustand(z) {

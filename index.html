@@ -36,6 +36,13 @@
   /* Header */
   header{text-align:center;margin-bottom:22px}
   .tag{font-family:'Orbitron';font-size:11px;letter-spacing:.35em;color:var(--muted)}
+  #pcStatus{transition:color .4s,text-shadow .4s}
+  #pcStatus.online{color:var(--cyan);text-shadow:0 0 10px rgba(63,224,255,.6)}
+  #pcStatus.online:before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan);margin-right:.45em;vertical-align:2px;animation:pcPuls 2s ease-in-out infinite}
+  #pcStatus.offline{color:#ff6b6b;text-shadow:0 0 10px rgba(255,80,80,.45)}
+  #pcStatus.pruefe{animation:pcBlink 1.4s ease-in-out infinite}
+  @keyframes pcPuls{0%,100%{opacity:1}50%{opacity:.35}}
+  @keyframes pcBlink{0%,100%{opacity:1}50%{opacity:.45}}
   h1{font-family:'Orbitron';font-weight:900;font-size:30px;letter-spacing:.08em;margin-top:6px;
      color:var(--cyan);text-shadow:0 0 18px rgba(63,224,255,.55)}
   .clock{font-family:'Orbitron';font-size:13px;color:var(--muted);margin-top:6px;letter-spacing:.15em}
@@ -167,7 +174,7 @@
 </div>
 <div class="wrap">
   <header>
-    <div class="tag">FERNSTEUERUNG · ONLINE</div>
+    <div class="tag">FERNSTEUERUNG · <span id="pcStatus" class="pruefe">PRÜFE …</span></div>
     <h1>GAMINGPC</h1>
     <div class="clock" id="clock">--:--:--</div>
   </header>
@@ -528,6 +535,10 @@
     if(e.origin!==location.origin||!e.data)return;
     if(e.data.pckzModus&&FARBEN[e.data.pckzModus])kz.style.background=FARBEN[e.data.pckzModus];
     if(e.data.pckzZurueck)setzen(false);
+    if(e.data.pckzPc){ // PC an oder aus? (meldet das Kontrollzentrum: antwortet der PC?)
+      var el=document.getElementById('pcStatus'),z=e.data.pckzPc,T={online:'ONLINE',offline:'OFFLINE',pruefe:'PRÜFE …',ungekoppelt:'KOPPELN →'};
+      if(T[z]&&el.className!==z){el.className=z;el.textContent=T[z];}
+    }
   });
   document.getElementById('wischKnopf').addEventListener('click',function(){if(!gesperrt())setzen(true);});
   // Hinweis "als App installieren" nur im Browser zeigen (nicht in der App vom Home-Bildschirm)
