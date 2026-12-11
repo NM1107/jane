@@ -146,6 +146,13 @@ body.m-alltag #bAlltag,body.m-zocken #bZocken,body.m-nacht #bNacht{display:block
 .ausAktiv b{font-variant-numeric:tabular-nums;font-weight:600;color:#fff}
 .ausAktiv .knopf{padding:5px 10px;font-size:12px}
 .aus-an .ausKnopf{display:none}.aus-an .ausAktiv{display:inline-flex}
+.ausKnopf.alltag{color:#a5f3fc;background:rgba(34,211,238,.08);border-color:rgba(34,211,238,.32)}
+.ausKnopf.alltag:hover{background:rgba(34,211,238,.16);border-color:rgba(34,211,238,.6)}
+.ausKnopf.zocken{color:#fed7aa;background:rgba(251,146,60,.08);border-color:rgba(251,146,60,.36)}
+.ausKnopf.zocken:hover{background:rgba(251,146,60,.16);border-color:rgba(251,146,60,.6)}
+.ausBox.aus-an [data-aus]{display:none}
+body.m-nacht .nurTag{display:none}
+
 .ausBanner{display:none;align-items:center;gap:10px;margin-bottom:12px;background:rgba(244,63,94,.08);border:1px solid rgba(251,113,133,.35);color:#fecdd3;border-radius:12px;padding:8px 10px 8px 14px;font-size:13px}
 .ausBanner svg{width:16px;height:16px}
 .ausBanner b{font-variant-numeric:tabular-nums;color:#fff}
@@ -349,10 +356,11 @@ html.imRahmen .zurueck{display:grid;place-items:center}
           <div class="kw"><label>Wasser</label><b id="aWasser">–</b></div>
           <div class="kw"><label>Verbrauch</label><b id="aWatt">–</b></div>
         </div>
+        <div class="ausBox"><button class="ausKnopf alltag" data-aus title="Fährt den PC in 10 Minuten herunter (abbrechen jederzeit möglich)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg>PC in 10 Min ausschalten</button></div>
       </div>
     </div>
     <div id="bZocken">
-      <div class="zkopf"><span class="livepunkt"></span>PERFORMANCE<span class="zinfo" id="zInfo"></span></div>
+      <div class="zkopf"><span class="livepunkt"></span>PERFORMANCE<span class="zinfo" id="zInfo"></span><span class="ausBox" style="letter-spacing:normal;font-weight:500"><button class="ausKnopf zocken" data-aus style="padding:6px 12px;font-size:12.5px" title="Fährt den PC in 10 Minuten herunter (abbrechen jederzeit möglich)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg>In 10 Min aus</button></span></div>
       <div class="ztiles" id="zTiles"></div>
     </div>
     <div id="bNacht">
@@ -706,8 +714,7 @@ function ausUebernehmen(x) {
 function ausSchritt(jetzt) {
   const rest = Math.max(0, aus.rest - (jetzt - aus.anker) / 1000);
   const an = aus.aktiv && rest > 0;
-  const box = $("nAus");
-  if (box.classList.contains("aus-an") !== an) box.classList.toggle("aus-an", an);
+  document.querySelectorAll("#nAus,.ausBox").forEach(box => { if (box.classList.contains("aus-an") !== an) box.classList.toggle("aus-an", an); });
   const ban = $("ausBanner");
   if (ban.classList.contains("an") !== an) ban.classList.toggle("an", an);
   if (an) { const t = mmss(rest); txt($("ausZeit"), t); txt($("ausZeit2"), t); }
@@ -723,6 +730,7 @@ async function ausAbbrechen() {
   try { await post("/api/ausschalten-abbrechen"); } catch (e) {}
 }
 $("kAus").onclick = ausschalten;
+document.querySelectorAll("[data-aus]").forEach(k => k.onclick = ausschalten);
 $("kAusAb").onclick = ausAbbrechen; $("kAusAb2").onclick = ausAbbrechen;
 
 const uhrzeit = ms => new Date(ms).toLocaleTimeString("de-DE", {hour: "2-digit", minute: "2-digit"});
