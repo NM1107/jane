@@ -26,9 +26,10 @@ body.m-nacht{background:radial-gradient(1100px 700px at 50% -20%,rgba(76,29,149,
 .wrap{position:relative;z-index:1;max-width:1480px;margin:0 auto;padding:18px 22px 22px}
 
 /* ---------- Nachthimmel (nur Nacht) */
-.himmel{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity 1.5s;z-index:0;overflow:hidden}
+.himmel{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity 1.5s;z-index:0;overflow:hidden;contain:strict}
+body:not(.m-nacht) .himmel *{animation:none!important}
 body.m-nacht .himmel{opacity:1}
-.himmel .s{position:absolute;inset:0;background-repeat:repeat}
+.himmel .s{position:absolute;inset:0;background-repeat:repeat;will-change:opacity;contain:strict}
 .himmel .s1{background-image:radial-gradient(1px 1px at 23px 41px,#fff 50%,transparent 52%),radial-gradient(1px 1px at 141px 97px,#dfe3ff 50%,transparent 52%),radial-gradient(1.4px 1.4px at 251px 23px,#fff 50%,transparent 52%),radial-gradient(1px 1px at 87px 213px,#c7d2fe 50%,transparent 52%),radial-gradient(1px 1px at 199px 271px,#fff 50%,transparent 52%),radial-gradient(1.2px 1.2px at 281px 167px,#e0e7ff 50%,transparent 52%);
   background-size:300px 300px;animation:funkeln 11s ease-in-out infinite}
 .himmel .s2{background-image:radial-gradient(1px 1px at 61px 131px,#fff 50%,transparent 52%),radial-gradient(1.3px 1.3px at 311px 59px,#c4b5fd 50%,transparent 52%),radial-gradient(1px 1px at 173px 353px,#fff 50%,transparent 52%),radial-gradient(1px 1px at 389px 281px,#e0e7ff 50%,transparent 52%),radial-gradient(1px 1px at 241px 191px,#fff 50%,transparent 52%);
@@ -74,7 +75,7 @@ body.m-nacht .modus:not(.aktiv){opacity:.6}
 .umschalt.an{height:44px;margin-bottom:12px}
 .umschalt .box{display:flex;align-items:center;gap:14px;background:var(--karte);border:1px solid var(--rand);border-radius:12px;padding:10px 14px}
 .balken{flex:1;height:6px;background:rgba(255,255,255,.06);border-radius:9px;overflow:hidden}
-.balken i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--akzent),var(--akzent2));border-radius:9px;transition:width 1s linear}
+.balken i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--akzent),var(--akzent2));border-radius:9px}
 .umschalt span{font-size:12.5px;color:var(--dim);min-width:240px}
 .spinner{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.15);border-top-color:var(--akzent);animation:dreh .8s linear infinite}
 @keyframes dreh{to{transform:rotate(360deg)}}
@@ -105,8 +106,9 @@ body.m-alltag #bAlltag,body.m-zocken #bZocken,body.m-nacht #bNacht{display:block
 
 /* Zocken: Performance-Leiste */
 .zkopf{display:flex;align-items:center;gap:9px;font-size:12px;font-weight:700;letter-spacing:1.6px;color:#fdba74;margin:0 2px 9px}
-.livepunkt{width:8px;height:8px;border-radius:50%;background:var(--zocken);box-shadow:0 0 0 0 rgba(249,115,22,.6);animation:puls 1.8s ease-out infinite}
-@keyframes puls{0%{box-shadow:0 0 0 0 rgba(249,115,22,.55)}100%{box-shadow:0 0 0 9px rgba(249,115,22,0)}}
+.livepunkt{position:relative;width:8px;height:8px;border-radius:50%;background:var(--zocken)}
+.livepunkt:after{content:"";position:absolute;inset:0;border-radius:50%;background:rgba(249,115,22,.55);animation:puls 1.8s ease-out infinite;will-change:transform,opacity}
+@keyframes puls{0%{transform:scale(1);opacity:.6}100%{transform:scale(3.2);opacity:0}}
 .zkopf .zinfo{margin-left:auto;font-weight:500;letter-spacing:.2px;color:var(--dim);font-size:12.5px}
 .ztiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .ztile{--t:var(--zocken);position:relative;overflow:hidden;border-radius:16px;padding:14px 16px 16px;border:1px solid rgba(249,115,22,.22);
@@ -120,7 +122,7 @@ body.m-alltag #bAlltag,body.m-zocken #bZocken,body.m-nacht #bNacht{display:block
 .ztile .unter b{color:var(--text);font-weight:650;font-variant-numeric:tabular-nums}
 .ztile .unter .nach{font-style:normal}
 .ztile .meter{height:5px;border-radius:5px;background:rgba(255,255,255,.07);margin-top:11px;overflow:hidden}
-.ztile .meter i{display:block;height:100%;width:0;border-radius:5px;transition:width 1s linear,background .8s}
+.ztile .meter i{display:block;height:100%;width:0;border-radius:5px;transition:background .8s}
 
 /* Nacht: Luefter-Takt */
 .nacht{display:flex;gap:26px;align-items:center;border-radius:20px;padding:20px 24px;border:1px solid rgba(139,92,246,.20);
@@ -211,7 +213,7 @@ body.m-nacht .karte{background:#0f1222}
 .w b{font-size:19px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
 .w b small{font-size:12px;color:var(--dim);font-weight:500;margin-left:2px}
 .mini{height:4px;background:rgba(255,255,255,.06);border-radius:4px;margin-top:5px;overflow:hidden}
-.mini i{display:block;height:100%;width:0;border-radius:4px;background:var(--akzent);transition:width 1s linear}
+.mini i{display:block;height:100%;width:0;border-radius:4px;background:var(--akzent)}
 .sparkbox{position:relative;flex:1 1 60px;min-height:60px;margin-top:12px}
 .sparkbox canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .lueftergrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
@@ -233,7 +235,7 @@ body.m-nacht .karte{background:#0f1222}
 .verbrauch b{font-size:40px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1}
 .verbrauch span{color:var(--dim);font-size:14px}
 .stapel{display:flex;height:10px;border-radius:6px;overflow:hidden;margin-top:12px;background:rgba(255,255,255,.05)}
-.stapel i{display:block;height:100%;transition:width 1s linear}
+.stapel i{display:block;height:100%}
 .legende{display:flex;gap:14px;margin-top:8px;font-size:12px;color:var(--dim);flex-wrap:wrap}
 .legende span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;background:var(--f)}
 .knopf{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.05);border:1px solid var(--rand2);color:var(--text);border-radius:10px;padding:6px 11px;font-size:12.5px;cursor:pointer;font-family:inherit}
@@ -495,7 +497,24 @@ const da = v => v !== null && v !== undefined && !isNaN(v);
 const fmt = (v, d = 0) => !da(v) ? "–" : Number(v).toLocaleString("de-DE", {minimumFractionDigits: d, maximumFractionDigits: d});
 const txt = (el, t) => { if (el.textContent !== t) el.textContent = t; };
 const html = (el, h) => { if (el._html !== h) { el.innerHTML = h; el._html = h; } };
-const breite = (el, pro) => { const v = (da(pro) ? Math.max(0, Math.min(100, pro)) : 0).toFixed(1) + "%"; if (el.style.width !== v) el.style.width = v; };
+// Balken und Boegen gleiten in der eigenen Bild-Schleife (statt CSS-Uebergang, der mit 144/240 Hz laufen wuerde)
+const stilGleiter = new Map();
+function stilGleiten(el, wert, schreib) {
+  if (!da(el._sIst)) { el._sIst = wert; el._sZiel = wert; schreib(el, wert); return; }
+  if (wert === el._sZiel) return;
+  el._sZiel = wert;
+  stilGleiter.set(el, {von: el._sIst, nach: wert, start: performance.now(), schreib});
+}
+function stilSchritt(jetzt) {
+  for (const [el, g] of stilGleiter) {
+    const p = Math.min(1, (jetzt - g.start) / GLEIT_MS);
+    el._sIst = g.von + (g.nach - g.von) * p;
+    g.schreib(el, el._sIst);
+    if (p >= 1) stilGleiter.delete(el);
+  }
+}
+const breiteSchreiben = (el, v) => { const t = v.toFixed(1) + "%"; if (el.style.width !== t) el.style.width = t; };
+const breite = (el, pro) => stilGleiten(el, da(pro) ? Math.max(0, Math.min(100, pro)) : 0, breiteSchreiben);
 
 // =====================================================================
 // Fluessige Zahlen: jede Zahl gleitet in ~1 s zum neuen Wert
@@ -524,7 +543,7 @@ function zahlenSchritt(jetzt) {
 // =====================================================================
 function gaugeBauen(el, einheit, label) {
   el.innerHTML = `<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="10" stroke-linecap="round" stroke-dasharray="235.6 314.2"/>
-    <circle class="arc" cx="60" cy="60" r="50" fill="none" stroke-width="10" stroke-linecap="round" stroke-dasharray="0 314.2" style="transition:stroke-dasharray 1s linear,stroke .8s"/></svg>
+    <circle class="arc" cx="60" cy="60" r="50" fill="none" stroke-width="10" stroke-linecap="round" stroke-dasharray="0 314.2" style="transition:stroke .8s"/></svg>
     <div class="wert"><b></b><span>${label}</span></div>`;
   el._einheit = einheit;
 }
@@ -539,8 +558,7 @@ function tempFarbe(t, warm, heiss) {
 function gaugeSetzen(el, wert, min, max, farbe, nk = 0) {
   const anteil = !da(wert) ? 0 : Math.max(0, Math.min(1, (wert - min) / (max - min)));
   const arc = el.querySelector(".arc");
-  const d = (235.6 * anteil).toFixed(1) + " 314.2";
-  if (arc.getAttribute("stroke-dasharray") !== d) arc.setAttribute("stroke-dasharray", d);
+  stilGleiten(arc, anteil, (el, v) => { const d = (235.6 * v).toFixed(1) + " 314.2"; if (el.getAttribute("stroke-dasharray") !== d) el.setAttribute("stroke-dasharray", d); });
   if (arc.getAttribute("stroke") !== farbe) arc.setAttribute("stroke", farbe);
   setN(el.querySelector(".wert b"), wert, nk, `<small>${el._einheit}</small>`);
 }
@@ -941,20 +959,27 @@ function sichtbarkeitPruefen() { for (const r of rotoren) r._sichtbar = r.closes
 // =====================================================================
 // Bild-Schleife: alles laeuft fluessig mit der Bildwiederholrate
 // =====================================================================
-let letztesBild = performance.now();
+// Sparsam: hoechstens ~60 Bilder/s (auch auf 144/240-Hz-Monitoren), Kurven und Zahlen ~30 Bilder/s.
+// Das reicht fuer fluessige Bewegung und spart Grafikkarte und Strom.
+let letztesBild = performance.now(), letzteKurven = 0;
+// naechstes Bild erst nach ~14 ms anfordern -> der Browser malt nicht mit 144/240 Hz, sondern ~60 mal pro Sekunde
+function naechstesBild() { setTimeout(() => requestAnimationFrame(bild), sichtbar ? 14 : 300); }
 function bild(jetzt) {
+  naechstesBild();
   const dt = Math.min(0.1, Math.max(0, (jetzt - letztesBild) / 1000));
   letztesBild = jetzt;
-  if (!sichtbar) { requestAnimationFrame(bild); return; }
-  zahlenSchritt(jetzt);
+  if (!sichtbar) return;
   rotorenSchritt(dt);
   if (aktModus === "nacht") nachtSchritt(jetzt);
   ausSchritt(jetzt);
+  if (jetzt - letzteKurven < 32) return;
+  letzteKurven = jetzt;
+  zahlenSchritt(jetzt);
+  stilSchritt(jetzt);
   if (sparkDaten) {
     const f = Math.max(0, Math.min(1, (jetzt - tickZeit) / tickDauer));
     for (const [cv, reihen, lo, hi] of sparkDaten) spark(cv, reihen, lo, hi, f);
   }
-  requestAnimationFrame(bild);
 }
 
 // =====================================================================
